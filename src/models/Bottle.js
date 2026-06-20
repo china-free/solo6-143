@@ -1,5 +1,15 @@
 const { getDb, saveDatabase, getNextId, now } = require('../config/database');
 
+function parseTimeout(envValue) {
+  if (!envValue) return 10 * 60 * 1000;
+  const v = Number(envValue);
+  if (Number.isNaN(v)) return 10 * 60 * 1000;
+  if (v < 1000) return v * 60 * 1000;
+  return v;
+}
+
+const PICK_TIMEOUT_MS = parseTimeout(process.env.PICK_TIMEOUT_MS);
+
 class Bottle {
   static create({ userId, content, type, imagePath, audioPath, targetCity, targetAgeMin, targetAgeMax }) {
     const db = getDb();
@@ -16,6 +26,7 @@ class Bottle {
       target_age_max: targetAgeMax || null,
       status: 'floating',
       picked_by: null,
+      picked_at: null,
       created_at: now()
     };
     
@@ -37,8 +48,34 @@ class Bottle {
     };
   }
 
+  static releaseExpired() {
+    const db = getDb();
+    const nowTime = Date.now();
+    let changed = false;
+    
+    for (const bottle of db.bottles) {
+      if (bottle.status === 'picked' && bottle.picked_at) {
+        const pickedTime = new Date(bottle.picked_at).getTime();
+        if (nowTime - pickedTime > PICK_TIMEOUT_MS) {
+          bottle.status = 'floating';
+          bottle.picked_by = null;
+          bottle.picked_at = null;
+          changed = true;
+        }
+      }
+    }
+    
+    if (changed) {
+      saveDatabase();
+    }
+    
+    return changed;
+  }
+
   static findRandomForUser(user, excludeIds = []) {
     const db = getDb();
+    
+    this.releaseExpired();
     
     let candidates = db.bottles.filter(b => {
       if (b.status !== 'floating') return false;
@@ -106,6 +143,7 @@ class Bottle {
     
     bottle.status = 'picked';
     bottle.picked_by = userId;
+    bottle.picked_at = now();
     saveDatabase();
     
     return this.findById(id);
@@ -118,6 +156,19 @@ class Bottle {
     
     bottle.status = 'floating';
     bottle.picked_by = null;
+    bottle.picked_at = null;
+    saveDatabase();
+    
+    return this.findById(id);
+  }
+
+  static markReplied(id) {
+    const db = getDb();
+    const bottle = db.bottles.find(b => b.id === parseInt(id));
+    if (!bottle) return null;
+    
+    bottle.status = 'replied';
+    bottle.picked_at = null;
     saveDatabase();
     
     return this.findById(id);
@@ -152,6 +203,10 @@ class Bottle {
         report_reasons: reportReasons
       };
     }).filter(Boolean).sort((a, b) => b.report_count - a.report_count);
+  }
+
+  static getPickTimeout() {
+    return PICK_TIMEOUT_MS;
   }
 }
 

@@ -111,6 +111,8 @@ router.get('/pick', authenticateToken, (req, res) => {
     const userId = req.user.id;
     const excludeIds = recentPickedBottles[userId] || [];
     
+    const releasedCount = Bottle.releaseExpired();
+    
     let bottle = Bottle.findRandomForUser(req.user, excludeIds);
     
     if (!bottle && excludeIds.length > 0) {
@@ -119,10 +121,21 @@ router.get('/pick', authenticateToken, (req, res) => {
     }
 
     if (!bottle) {
-      return res.json({ bottle: null, message: '大海里暂时没有漂流瓶了，稍后再试试吧~' });
+      return res.json({ 
+        bottle: null, 
+        message: '大海里暂时没有漂流瓶了，稍后再试试吧~',
+        releasedCount: releasedCount
+      });
     }
 
-    Bottle.pick(bottle.id, userId);
+    const pickedBottle = Bottle.pick(bottle.id, userId);
+    
+    if (!pickedBottle) {
+      return res.json({ 
+        bottle: null, 
+        message: '这个漂流瓶刚刚被别人捡走了，再试一次吧~' 
+      });
+    }
     
     if (!recentPickedBottles[userId]) {
       recentPickedBottles[userId] = [];
@@ -133,7 +146,11 @@ router.get('/pick', authenticateToken, (req, res) => {
       recentPickedBottles[userId] = recentPickedBottles[userId].slice(-50);
     }
 
-    res.json({ bottle });
+    res.json({ 
+      bottle: pickedBottle,
+      pickTimeoutMs: Bottle.getPickTimeout(),
+      releasedCount: releasedCount
+    });
   } catch (error) {
     console.error('捡取漂流瓶错误:', error);
     res.status(500).json({ error: '捡取漂流瓶失败，请稍后重试' });
@@ -149,9 +166,19 @@ router.post('/:id/reply', authenticateToken, (req, res) => {
       return res.status(400).json({ error: '回复内容不能为空' });
     }
 
+    Bottle.releaseExpired();
+
     const bottle = Bottle.findById(id);
     if (!bottle) {
       return res.status(404).json({ error: '漂流瓶不存在' });
+    }
+
+    if (bottle.status === 'floating') {
+      return res.status(403).json({ error: '漂流瓶已超时释放，请重新捡取后再回复' });
+    }
+
+    if (bottle.status === 'replied') {
+      return res.status(403).json({ error: '该漂流瓶已被回复' });
     }
 
     if (bottle.picked_by !== req.user.id) {
@@ -163,6 +190,8 @@ router.post('/:id/reply', authenticateToken, (req, res) => {
       userId: req.user.id,
       content: content.trim()
     });
+
+    Bottle.markReplied(id);
 
     const io = req.app.get('io');
     if (io) {
@@ -188,9 +217,19 @@ router.post('/:id/throw-back', authenticateToken, (req, res) => {
   try {
     const { id } = req.params;
 
+    Bottle.releaseExpired();
+
     const bottle = Bottle.findById(id);
     if (!bottle) {
       return res.status(404).json({ error: '漂流瓶不存在' });
+    }
+
+    if (bottle.status === 'floating') {
+      return res.status(403).json({ error: '漂流瓶已超时释放，自动回到大海中了~' });
+    }
+
+    if (bottle.status === 'replied') {
+      return res.status(403).json({ error: '该漂流瓶已被回复，无法扔回' });
     }
 
     if (bottle.picked_by !== req.user.id) {
@@ -204,6 +243,13 @@ router.post('/:id/throw-back', authenticateToken, (req, res) => {
     console.error('扔回漂流瓶错误:', error);
     res.status(500).json({ error: '操作失败，请稍后重试' });
   }
+});
+
+router.get('/pick-timeout', authenticateToken, (req, res) => {
+  res.json({ 
+    timeoutMs: Bottle.getPickTimeout(),
+    description: '捡取后如果在超时时间内不回复或扔回，漂流瓶将自动回到大海'
+  });
 });
 
 router.get('/mine', authenticateToken, (req, res) => {

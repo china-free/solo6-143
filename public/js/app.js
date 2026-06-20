@@ -5,6 +5,7 @@ let socket = null;
 let selectedType = '心情分享';
 let currentPickedBottle = null;
 let currentViewingBottleId = null;
+let pickCountdownTimer = null;
 
 function showToast(message, type = 'info') {
   const toast = document.createElement('div');
@@ -255,9 +256,61 @@ async function pickBottle() {
     
     currentPickedBottle = data.bottle;
     displayPickedBottle(data.bottle);
+    
+    if (data.pickTimeoutMs) {
+      startPickCountdown(data.pickTimeoutMs);
+    }
+    
     loadStats();
     loadPickedBottles();
   } catch (e) {}
+}
+
+function startPickCountdown(ms) {
+  if (pickCountdownTimer) {
+    clearInterval(pickCountdownTimer);
+  }
+  
+  let remaining = ms;
+  const el = document.getElementById('pick-countdown');
+  if (el) {
+    el.classList.remove('hidden');
+  }
+  
+  updateCountdownDisplay();
+  
+  pickCountdownTimer = setInterval(() => {
+    remaining -= 1000;
+    if (remaining <= 0) {
+      clearInterval(pickCountdownTimer);
+      pickCountdownTimer = null;
+      if (el) {
+        el.textContent = '⚠ 瓶子已超时，请重新捡取';
+        el.classList.add('timeout');
+      }
+    } else {
+      updateCountdownDisplay();
+    }
+  }, 1000);
+  
+  function updateCountdownDisplay() {
+    if (!el) return;
+    const min = Math.floor(remaining / 60000);
+    const sec = Math.floor((remaining % 60000) / 1000);
+    el.textContent = `⏱ 请在 ${min}:${String(sec).padStart(2, '0')} 内回复或扔回，否则瓶子会回到大海`;
+    el.classList.remove('timeout');
+  }
+}
+
+function stopPickCountdown() {
+  if (pickCountdownTimer) {
+    clearInterval(pickCountdownTimer);
+    pickCountdownTimer = null;
+  }
+  const el = document.getElementById('pick-countdown');
+  if (el) {
+    el.classList.add('hidden');
+  }
 }
 
 function getTypeClass(type) {
@@ -268,6 +321,15 @@ function getTypeClass(type) {
     '许愿祝福': 'wish'
   };
   return map[type] || '';
+}
+
+function getStatusLabel(status) {
+  const map = {
+    'floating': '🌊 漂流中',
+    'picked': '🔒 被捡取',
+    'replied': '✅ 已回复'
+  };
+  return map[status] || status;
 }
 
 function displayPickedBottle(bottle) {
@@ -345,8 +407,17 @@ async function sendReply() {
     
     showToast('回复已发送！', 'success');
     document.getElementById('reply-input').value = '';
+    stopPickCountdown();
     loadBottleReplies(currentPickedBottle.id, 'picked-bottle-replies');
-  } catch (e) {}
+  } catch (e) {
+    if (e.message && e.message.includes('超时')) {
+      showToast(e.message + '，请重新捡取', 'error');
+      stopPickCountdown();
+    } else if (e.message && e.message.includes('已被回复')) {
+      showToast(e.message, 'error');
+      stopPickCountdown();
+    }
+  }
 }
 
 async function throwBack() {
@@ -359,10 +430,22 @@ async function throwBack() {
     
     showToast('漂流瓶已扔回大海 🌊', 'success');
     currentPickedBottle = null;
+    stopPickCountdown();
     document.getElementById('picked-bottle').classList.add('hidden');
     document.querySelector('.bottle-action').classList.remove('hidden');
     loadPickedBottles();
-  } catch (e) {}
+  } catch (e) {
+    if (e.message && e.message.includes('超时')) {
+      showToast(e.message, 'info');
+      currentPickedBottle = null;
+      stopPickCountdown();
+      document.getElementById('picked-bottle').classList.add('hidden');
+      document.querySelector('.bottle-action').classList.remove('hidden');
+    } else if (e.message && e.message.includes('已被回复')) {
+      showToast(e.message, 'error');
+      stopPickCountdown();
+    }
+  }
 }
 
 function toggleReportForm() {
@@ -413,7 +496,7 @@ async function loadMyBottles() {
         </div>
         <div class="bottle-content">${escapeHtml(bottle.content)}</div>
         <div class="bottle-meta">
-          <span>状态: ${bottle.status === 'floating' ? '漂流中' : '已被捡起'}</span>
+          <span>状态: ${getStatusLabel(bottle.status)}</span>
           <span class="reply-count">${bottle.reply_count || 0} 条回复</span>
         </div>
       </div>
