@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员后台 - 匿名漂流瓶</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div id="admin-login" class="auth-container">
+      <h1>🔐 管理员登录</h1>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label>用户名</label>
+          <input type="text" name="username" required placeholder="管理员用户名">
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input type="password" name="password" required placeholder="管理员密码">
+        </div>
+        <button type="submit" class="btn btn-primary">登录</button>
+      </form>
+    </div>
+
+    <div id="admin-panel" class="hidden">
+      <nav class="navbar">
+        <div class="navbar-left">
+          <div class="logo">🛡️ 管理员后台</div>
+          <div class="nav-tabs">
+            <div class="nav-tab active" data-view="reports">待处理举报</div>
+          </div>
+        </div>
+        <div class="navbar-right">
+          <span id="admin-user"></span>
+          <button class="btn btn-secondary btn-small" id="admin-logout-btn">退出</button>
+        </div>
+      </nav>
+
+      <div class="card">
+        <h2>📋 待处理举报</h2>
+        <div id="reports-list">
+          <div class="empty-state">
+            <div class="icon">✅</div>
+            <p>暂无待处理的举报</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="report-detail-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🔍 举报详情</h2>
+        <span class="close-btn" id="detail-modal-close">&times;</span>
+      </div>
+      <div id="report-detail-content"></div>
+      <div class="action-buttons">
+        <button class="btn btn-secondary" id="dismiss-btn">忽略举报</button>
+        <button class="btn btn-danger" id="delete-bottle-btn">删除漂流瓶</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

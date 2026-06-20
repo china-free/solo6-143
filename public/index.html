@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>匿名漂流瓶 - 遇见陌生人的温暖</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div id="auth-page">
+      <div class="auth-container">
+        <h1>🌊 匿名漂流瓶</h1>
+        <div class="auth-tabs">
+          <div class="auth-tab active" data-tab="login">登录</div>
+          <div class="auth-tab" data-tab="register">注册</div>
+        </div>
+        
+        <form id="login-form">
+          <div class="form-group">
+            <label>用户名</label>
+            <input type="text" name="username" required placeholder="请输入用户名">
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <input type="password" name="password" required placeholder="请输入密码">
+          </div>
+          <button type="submit" class="btn btn-primary">登录</button>
+        </form>
+        
+        <form id="register-form" class="hidden">
+          <div class="form-group">
+            <label>用户名</label>
+            <input type="text" name="username" required placeholder="请输入用户名">
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <input type="password" name="password" required placeholder="请输入密码（至少6位）">
+          </div>
+          <div class="form-group">
+            <label>昵称</label>
+            <input type="text" name="nickname" required placeholder="给自己起个好听的名字吧">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>所在城市</label>
+              <input type="text" name="city" placeholder="如：北京">
+            </div>
+            <div class="form-group">
+              <label>年龄</label>
+              <input type="number" name="age" min="1" max="120" placeholder="年龄">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>性别</label>
+            <select name="gender">
+              <option value="">保密</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">注册</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="main-page" class="hidden">
+      <nav class="navbar">
+        <div class="navbar-left">
+          <div class="logo">🌊 匿名漂流瓶</div>
+          <div class="nav-tabs">
+            <div class="nav-tab active" data-view="throw">扔漂流瓶</div>
+            <div class="nav-tab" data-view="pick">捡漂流瓶</div>
+            <div class="nav-tab" data-view="my">我的漂流瓶</div>
+            <div class="nav-tab" data-view="picked" id="picked-tab">我捡到的</div>
+          </div>
+        </div>
+        <div class="navbar-right">
+          <div class="user-info">
+            <span class="online-dot"></span>
+            <span id="user-nickname"></span>
+          </div>
+          <span id="online-count">在线: 0</span>
+          <button class="btn btn-secondary btn-small" id="logout-btn">退出</button>
+        </div>
+      </nav>
+
+      <div class="main-content">
+        <div class="sidebar">
+          <div class="card">
+            <h2>📊 我的统计</h2>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="number" id="stat-thrown">0</div>
+                <div class="label">扔出的瓶子</div>
+              </div>
+              <div class="stat-item">
+                <div class="number" id="stat-replies">0</div>
+                <div class="label">收到的回复</div>
+              </div>
+              <div class="stat-item">
+                <div class="number" id="stat-picked">0</div>
+                <div class="label">捡到的瓶子</div>
+              </div>
+              <div class="stat-item">
+                <div class="number" id="stat-remaining">5</div>
+                <div class="label">今日剩余</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card">
+            <h2>👤 个人资料</h2>
+            <form id="profile-form">
+              <div class="form-group">
+                <label>昵称</label>
+                <input type="text" name="nickname" id="profile-nickname" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>所在城市</label>
+                  <input type="text" name="city" id="profile-city">
+                </div>
+                <div class="form-group">
+                  <label>年龄</label>
+                  <input type="number" name="age" id="profile-age" min="1" max="120">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>性别</label>
+                <select name="gender" id="profile-gender">
+                  <option value="">保密</option>
+                  <option value="male">男</option>
+                  <option value="female">女</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">保存资料</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="content-area">
+          <div id="view-throw" class="view">
+            <div class="card">
+              <h2>✏️ 写一个漂流瓶</h2>
+              
+              <div class="type-selector">
+                <div class="type-option mood active" data-type="心情分享">😊 心情分享</div>
+                <div class="type-option question" data-type="提问求助">❓ 提问求助</div>
+                <div class="type-option hole" data-type="树洞倾诉">🌳 树洞倾诉</div>
+                <div class="type-option wish" data-type="许愿祝福">🎋 许愿祝福</div>
+              </div>
+              
+              <form id="bottle-form">
+                <div class="form-group">
+                  <label>漂流瓶内容</label>
+                  <textarea name="content" required placeholder="写下你想说的话..."></textarea>
+                </div>
+                
+                <div class="file-upload">
+                  <label>
+                    📷 添加图片
+                    <input type="file" name="image" accept="image/*">
+                  </label>
+                  <label>
+                    🎤 添加音频
+                    <input type="file" name="audio" accept="audio/*">
+                  </label>
+                </div>
+                
+                <div class="target-options">
+                  <h4>🎯 定向范围（可选）</h4>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>指定城市</label>
+                      <input type="text" name="targetCity" placeholder="如：北京">
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>最小年龄</label>
+                      <input type="number" name="targetAgeMin" min="1" max="120">
+                    </div>
+                    <div class="form-group">
+                      <label>最大年龄</label>
+                      <input type="number" name="targetAgeMax" min="1" max="120">
+                    </div>
+                  </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">🌊 扔出漂流瓶</button>
+              </form>
+            </div>
+          </div>
+
+          <div id="view-pick" class="view hidden">
+            <div class="card bottle-action">
+              <div class="bottle-icon">🍾</div>
+              <h2>点击下方按钮捡起一个漂流瓶</h2>
+              <p style="color: #888; margin: 20px 0;">你永远不知道下一个瓶子里藏着什么故事...</p>
+              <button class="btn btn-success" id="pick-btn" style="max-width: 300px;">🎣 捡一个漂流瓶</button>
+            </div>
+            
+            <div id="picked-bottle" class="hidden">
+              <div class="card">
+                <div class="bottle-item-header">
+                  <span class="bottle-type" id="picked-bottle-type">类型</span>
+                  <span class="bottle-date" id="picked-bottle-date">时间</span>
+                </div>
+                <div class="bottle-detail-content" id="picked-bottle-content"></div>
+                <div class="reply-list" id="picked-bottle-replies"></div>
+                <div class="reply-input-section">
+                  <div class="form-group">
+                    <label>回复这个漂流瓶</label>
+                    <textarea id="reply-input" placeholder="写下你的回复..."></textarea>
+                  </div>
+                  <div class="action-buttons">
+                    <button class="btn btn-secondary" id="throw-back-btn">🌊 扔回大海</button>
+                    <button class="btn btn-primary" id="send-reply-btn">✉️ 发送回复</button>
+                  </div>
+                </div>
+                <div class="report-section">
+                  <button class="btn btn-danger btn-small" id="show-report-btn">⚠️ 举报内容</button>
+                  <div id="report-form" class="hidden">
+                    <div class="form-group">
+                      <label>举报原因</label>
+                      <textarea id="report-reason" placeholder="请说明举报原因..."></textarea>
+                    </div>
+                    <button class="btn btn-danger" id="submit-report-btn">提交举报</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-my" class="view hidden">
+            <div class="card">
+              <h2>📤 我扔出的漂流瓶</h2>
+              <div id="my-bottles-list" class="bottle-list">
+                <div class="empty-state">
+                  <div class="icon">🍾</div>
+                  <p>你还没有扔出过漂流瓶</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-picked" class="view hidden">
+            <div class="card">
+              <h2>📥 我捡到的漂流瓶</h2>
+              <div id="picked-bottles-list" class="bottle-list">
+                <div class="empty-state">
+                  <div class="icon">📭</div>
+                  <p>你还没有捡到过漂流瓶</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottle-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🍾 漂流瓶详情</h2>
+        <span class="close-btn" id="modal-close">&times;</span>
+      </div>
+      <div class="bottle-item-header">
+        <span class="bottle-type" id="modal-bottle-type">类型</span>
+        <span class="bottle-date" id="modal-bottle-date">时间</span>
+      </div>
+      <div class="bottle-detail-content" id="modal-bottle-content"></div>
+      <div class="reply-list" id="modal-bottle-replies"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
