@@ -1,4 +1,5 @@
 const { getDb, saveDatabase, getNextId, now } = require('../config/database');
+const BottleMatcher = require('./BottleMatcher');
 
 function parseTimeout(envValue) {
   if (!envValue) return 10 * 60 * 1000;
@@ -73,40 +74,8 @@ class Bottle {
   }
 
   static findRandomForUser(user, excludeIds = []) {
-    const db = getDb();
-    
     this.releaseExpired();
-    
-    let candidates = db.bottles.filter(b => {
-      if (b.status !== 'floating') return false;
-      if (b.user_id === user.id) return false;
-      if (excludeIds.includes(b.id)) return false;
-      
-      if (b.target_city && user.city) {
-        if (b.target_city !== user.city) return false;
-      }
-      
-      if (b.target_age_min && user.age) {
-        if (user.age < b.target_age_min) return false;
-      }
-      
-      if (b.target_age_max && user.age) {
-        if (user.age > b.target_age_max) return false;
-      }
-      
-      return true;
-    });
-    
-    if (candidates.length === 0) return null;
-    
-    const randomIndex = Math.floor(Math.random() * candidates.length);
-    const bottle = candidates[randomIndex];
-    
-    const author = db.users.find(u => u.id === bottle.user_id);
-    return {
-      ...bottle,
-      author_nickname: author ? author.nickname : '匿名用户'
-    };
+    return BottleMatcher.pickOneRandom(user, excludeIds);
   }
 
   static findByUserId(userId) {

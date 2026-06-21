@@ -1,5 +1,6 @@
 const express = require('express');
 const Bottle = require('../models/Bottle');
+const BottleMatcher = require('../models/BottleMatcher');
 const Reply = require('../models/Reply');
 const Report = require('../models/Report');
 const User = require('../models/User');
@@ -68,21 +69,12 @@ router.post('/', authenticateToken, handleUpload, (req, res) => {
     const io = req.app.get('io');
     if (io) {
       const onlineUsers = req.app.get('onlineUsers') || {};
-      const onlineUserIds = Object.keys(onlineUsers).map(id => parseInt(id));
-      
-      for (const userId of onlineUserIds) {
-        if (userId !== req.user.id) {
-          const user = User.findById(userId);
-          if (user) {
-            const matchesTarget = checkTargetMatch(bottle, user);
-            if (matchesTarget) {
-              io.to(onlineUsers[userId]).emit('newBottle', {
-                message: '大海里漂来了一个新的漂流瓶~',
-                bottleId: bottle.id
-              });
-            }
-          }
-        }
+      const matches = BottleMatcher.findMatchingOnlineUsers(bottle, onlineUsers);
+      for (const match of matches) {
+        io.to(match.socketId).emit('newBottle', {
+          message: '大海里漂来了一个新的漂流瓶~',
+          bottleId: bottle.id
+        });
       }
     }
 
@@ -92,19 +84,6 @@ router.post('/', authenticateToken, handleUpload, (req, res) => {
     res.status(500).json({ error: '创建漂流瓶失败，请稍后重试' });
   }
 });
-
-function checkTargetMatch(bottle, user) {
-  if (bottle.target_city && bottle.target_city !== user.city) {
-    return false;
-  }
-  if (bottle.target_age_min && user.age < bottle.target_age_min) {
-    return false;
-  }
-  if (bottle.target_age_max && user.age > bottle.target_age_max) {
-    return false;
-  }
-  return true;
-}
 
 router.get('/pick', authenticateToken, (req, res) => {
   try {
